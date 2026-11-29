@@ -682,7 +682,7 @@ const hcpThisMonth=()=>(D.hl||[]).find(r=>r.month===monthKey(new Date()));
 function mountHcp(){const el=$('#hcpEntry');if(!el)return;const cur=hcpThisMonth();
   hcpEntry(el,{month:new Date(),has:!!cur,val:cur?Number(cur.handicap):null,save:async v=>{const row={client_id:S.me.id,month:monthKey(new Date()),handicap:v};await q(sb.from('handicap_logs').upsert(row));
     D.hl=[...(D.hl||[]).filter(r=>r.month!==row.month),row].sort((a,b)=>a.month.localeCompare(b.month));S.me.handicap=v;render(true)}})}
-const ptabSeg=()=>`<div class="seg" style="margin-bottom:14px">${[['stats',L==='de'?'Fortschritt':'Progress'],['badges',L==='de'?'Abzeichen':'Badges'],['clubs',L==='de'?'Schläger':'Clubs']].map(([k,l])=>`<button data-ptab="${k}" aria-pressed="${(S.ptab||'stats')===k}">${l}</button>`).join('')}</div>`;
+const ptabSeg=()=>`<div class="seg" style="margin-bottom:14px">${[['badges',L==='de'?'Abzeichen':'Badges'],['clubs',L==='de'?'Schläger':'Clubs']].map(([k,l])=>`<button data-ptab="${k}" aria-pressed="${(S.ptab==='clubs'?'clubs':'badges')===k}">${l}</button>`).join('')}</div>`;
 function mountClubs(){const sp=$('#speedBox');if(sp)speedBox(sp,{rows:D.speed||[],...speedIO(S.me.id),done:r=>{D.speed=r.map(x=>({...x}))}});const el=$('#clubBox');if(el)clubBox(el,{rows:D.clubs||[],...clubIO(S.me.id),done:b=>{D.clubs=b.map(r=>({...r}))}})}
 function pendingCard(){const P=D.pending||[];if(!P.length)return'';const de=L==='de';
   return`<div class="card lapsed"><div class="row between"><b>👋 ${de?'Neue Anmeldungen':'New sign-ups'}</b><span class="pill">${P.length}</span></div><p class="sm mute" style="margin:4px 0 6px">${de?'Diese Personen haben sich registriert. Erst nach deiner Freigabe können sie buchen und die App nutzen.':'These people signed up. They can book and use the app once you approve them.'}</p>
@@ -728,12 +728,12 @@ EYE_C='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function addEyes(root){root.querySelectorAll('input[type=password]').forEach(i=>{const w=document.createElement('span');w.className='pw';i.before(w);w.append(i);
   const b=document.createElement('button');b.type='button';b.className='eye';const set=on=>{i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?(L==='de'?'Passwort verbergen':'Hide password'):(L==='de'?'Passwort anzeigen':'Show password'));b.innerHTML=on?EYE_C:EYE_O};
   set(false);b.onclick=e=>{e.preventDefault();set(i.type==='password');i.focus({preventScroll:true})};w.append(b)})}
-function progDrills(items){const de=L==='de';if(!items.length)return'';const done=items.filter(x=>x.done).length,pct=Math.round(done/items.length*100);
+function progDrills(items,noLink){const de=L==='de';if(!items.length)return'';const done=items.filter(x=>x.done).length,pct=Math.round(done/items.length*100);
   const areas={};items.forEach(x=>{const a=areas[x.area]||(areas[x.area]={n:0,d:0});a.n++;if(x.done)a.d++});
-  return `<div class="card pdr"><div class="row between"><div><span class="sm mute">${de?'Übungen':'Drills'}</span><div style="font:700 34px Sora;line-height:1.1">${done}<span style="font-size:20px;color:var(--mute)"> / ${items.length}</span></div></div><span class="pill">${pct} %</span></div>
+  return `<div class="card pdr"><div class="row between"><div><span class="sm mute">${noLink?(de?'Dein Fortschritt':'Your progress'):(de?'Übungen':'Drills')}</span><div style="font:700 34px Sora;line-height:1.1">${done}<span style="font-size:20px;color:var(--mute)"> / ${items.length}</span></div></div><span class="pill">${pct} %</span></div>
   <div class="bar" style="margin-top:10px"><i style="width:${pct}%"></i></div>
   ${Object.entries(areas).map(([k,a])=>`<div class="arow"><span>${esc(k)}</span><div class="bar"><i style="width:${Math.round(a.d/a.n*100)}%"></i></div><span>${a.d}/${a.n}</span></div>`).join('')}
-  <button class="linkbtn" style="margin:12px 0 0;padding:4px 0;text-decoration:none;font-weight:700;color:var(--green)" data-go="plan">${de?'Zum Trainingsplan ›':'Open training plan ›'}</button></div>`}
+  ${noLink?'':`<button class="linkbtn" style="margin:12px 0 0;padding:4px 0;text-decoration:none;font-weight:700;color:var(--green)" data-go="plan">${de?'Zum Trainingsplan ›':'Open training plan ›'}</button>`}</div>`}
 function planHint(items){const de=L==='de',open=items.filter(x=>!x.done);if(!open.length)return'';
   const q=s=>de?`„${esc(s)}“`:`“${esc(s)}”`;let x,msg;
   const old=open.filter(x=>x.since!=null&&x.since>=7).sort((a,b)=>b.since-a.since)[0];
@@ -968,7 +968,7 @@ book(){
 plan(){
   const ad=D.ad||[];const done=ad.filter(a=>a.done_at).length;const pct=ad.length?Math.round(done/ad.length*100):0;
   view.innerHTML=`<h2>${t('plan')}</h2>
-  ${ad.length?`<div class="card"><div class="bar"><i style="width:${pct}%"></i></div><div class="sm mute" style="margin-top:6px">${t('doneOf')(done,ad.length)}</div></div>
+  ${ad.length?`${progDrills(ad.map(a=>({area:CATS[a.drills.category]?.[L]||'',done:!!a.done_at})),1)}
   <h3>${t('drills')}</h3>${planHint(ad.map(a=>({id:a.id,name:f(a.drills,'name'),area:CATS[a.drills.category]?.[L]||'',done:!!a.done_at,since:a.assigned_at?Math.floor((Date.now()-new Date(a.assigned_at))/864e5):null})))}<div class="list">${ad.some(a=>!a.done_at)?'':`<div class="alldone">${L==='de'?'Alle Übungen erledigt. Stark!':'All drills done. Well done!'}</div>`}${ad.filter(a=>!a.done_at).map(a=>`<div class="drill ${a.done_at?'done':''}" id="dr-${a.id}"><button class="chk" data-drill="${a.id}" aria-pressed="${!!a.done_at}" aria-label="${t('markDone')}">${tick}</button><div style="flex:1"><div class="row between" style="align-items:flex-start"><b>${esc(f(a.drills,'name'))}</b><span class="pill">${esc(CATS[a.drills.category]?.[L]||'')}</span></div><div class="sm mute">${esc(f(a.drills,'reps'))}</div><details><summary>${t('how')}</summary>${howFmt(f(a.drills,'how'))}${DPIC.pic(a.drills.name_en,a.drills.category)}</details></div></div>`).join('')}</div>${doneBox(ad.filter(a=>a.done_at).map(a=>({id:a.id,name:f(a.drills,'name'),when:new Date(a.done_at).toLocaleDateString(loc(),{day:'numeric',month:'short'})})))}`:`<div class="empty">${t('noDrills')}</div>`}`;hintGo();
 },
 progress(){
@@ -978,7 +978,7 @@ progress(){
   const kw=d=>{const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-day);const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil(((x-y)/864e5+1)/7)};
   const maxH=Math.max(4,...weeks.map(w=>w.h));
   const hc=S.me.handicap,goal=S.me.goal_handicap;
-  if(S.ptab==='badges')return badgePage();
+  if(S.ptab!=='clubs')return badgePage();
   if(S.ptab==='clubs'){view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}<h3 style="margin-top:4px">${ct('clubsT')}</h3><div id="clubBox"></div>`;mountClubs();return}
   view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}${progDrills((D.ad||[]).map(a=>({area:CATS[a.drills.category]?.[L]||'',done:!!a.done_at})))||`<div class="empty">${t('noDrills')}</div>`}`;return;
 
