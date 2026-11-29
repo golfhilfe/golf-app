@@ -91,6 +91,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hint p{margin:0 0 8px;font-size:15px;line-height:1.45}
 .hint button{background:none;border:0;padding:4px 0;font-weight:700;color:var(--green);font-size:14px;cursor:pointer}
 .drill.flash{box-shadow:0 0 0 3px var(--gold);transition:box-shadow .3s}
+.pdr .arow{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;margin-top:10px;font-size:14px}
+.pdr .arow .bar{margin:0}
+.pdr .arow span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
 .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .slots button{border:1px solid var(--line);background:var(--app);border-radius:12px;padding:10px 0;font-weight:600;font-variant-numeric:tabular-nums}
 .slots button[aria-pressed=true]{border-color:var(--green);background:var(--soft);color:var(--green)}
@@ -725,6 +728,12 @@ EYE_C='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function addEyes(root){root.querySelectorAll('input[type=password]').forEach(i=>{const w=document.createElement('span');w.className='pw';i.before(w);w.append(i);
   const b=document.createElement('button');b.type='button';b.className='eye';const set=on=>{i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?(L==='de'?'Passwort verbergen':'Hide password'):(L==='de'?'Passwort anzeigen':'Show password'));b.innerHTML=on?EYE_C:EYE_O};
   set(false);b.onclick=e=>{e.preventDefault();set(i.type==='password');i.focus({preventScroll:true})};w.append(b)})}
+function progDrills(items){const de=L==='de';if(!items.length)return'';const done=items.filter(x=>x.done).length,pct=Math.round(done/items.length*100);
+  const areas={};items.forEach(x=>{const a=areas[x.area]||(areas[x.area]={n:0,d:0});a.n++;if(x.done)a.d++});
+  return `<div class="card pdr"><div class="row between"><div><span class="sm mute">${de?'Übungen':'Drills'}</span><div style="font:700 34px Sora;line-height:1.1">${done}<span style="font-size:20px;color:var(--mute)"> / ${items.length}</span></div></div><span class="pill">${pct} %</span></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${pct}%"></i></div>
+  ${Object.entries(areas).map(([k,a])=>`<div class="arow"><span>${esc(k)}</span><div class="bar"><i style="width:${Math.round(a.d/a.n*100)}%"></i></div><span>${a.d}/${a.n}</span></div>`).join('')}
+  <button class="linkbtn" style="margin:12px 0 0;padding:4px 0;text-decoration:none;font-weight:700;color:var(--green)" data-go="plan">${de?'Zum Trainingsplan ›':'Open training plan ›'}</button></div>`}
 function planHint(items){const de=L==='de',open=items.filter(x=>!x.done);if(!open.length)return'';
   const q=s=>de?`„${esc(s)}“`:`“${esc(s)}”`;let x,msg;
   const old=open.filter(x=>x.since!=null&&x.since>=7).sort((a,b)=>b.since-a.since)[0];
@@ -972,6 +981,7 @@ progress(){
   if(S.ptab==='badges')return badgePage();
   if(S.ptab==='clubs'){view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}<h3 style="margin-top:4px">${ct('clubsT')}</h3><div id="clubBox"></div>`;mountClubs();return}
   view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}
+  ${progDrills((D.ad||[]).map(a=>({area:CATS[a.drills.category]?.[L]||'',done:!!a.done_at})))}
   <div class="card"><div class="row between"><div><span class="sm mute">${t('hcpIdx')}</span><div style="font:700 34px Sora;line-height:1.1">${num(hc)}</div></div>${goal!=null?`<div style="text-align:right"><span class="pill">${t('goal')} ${num(goal)}</span>${hc!=null?`<div class="sm mute" style="margin-top:4px">${L==='de'?t('toGo')+' '+num(Math.max(0,hc-goal)):num(Math.max(0,hc-goal))+' '+t('toGo')}</div>`:''}</div>`:''}</div>
   <div class="fig" id="hcpFig"></div><div id="hcpEntry"></div></div>
   <h3>${st('spT')}</h3><div id="speedBox"></div>
