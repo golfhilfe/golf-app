@@ -94,6 +94,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pdr .arow{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;margin-top:10px;font-size:14px}
 .pdr .arow .bar{margin:0}
 .pdr .arow span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sgrid .st{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px}
+.sgrid .st b{display:block;font:700 30px/1.1 Sora,Inter,sans-serif;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.sgrid .st .bar{margin:8px 0 0;height:6px}
+.sgrid .st small{color:var(--mute);font-size:12px}
+.sgrid .st.wide{grid-column:1/-1}
+.rtab{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.rtab th{font-weight:600;color:var(--mute);text-align:right;padding:6px 4px}.rtab th:first-child,.rtab td:first-child{text-align:left}
+.rtab td{text-align:right;padding:8px 4px;border-top:1px solid var(--line)}
+.rform .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rform h4{margin:14px 0 2px;font-size:15px}.rform .field{margin-bottom:8px}
 .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .slots button{border:1px solid var(--line);background:var(--app);border-radius:12px;padding:10px 0;font-weight:600;font-variant-numeric:tabular-nums}
 .slots button[aria-pressed=true]{border-color:var(--green);background:var(--soft);color:var(--green)}
@@ -682,7 +693,7 @@ const hcpThisMonth=()=>(D.hl||[]).find(r=>r.month===monthKey(new Date()));
 function mountHcp(){const el=$('#hcpEntry');if(!el)return;const cur=hcpThisMonth();
   hcpEntry(el,{month:new Date(),has:!!cur,val:cur?Number(cur.handicap):null,save:async v=>{const row={client_id:S.me.id,month:monthKey(new Date()),handicap:v};await q(sb.from('handicap_logs').upsert(row));
     D.hl=[...(D.hl||[]).filter(r=>r.month!==row.month),row].sort((a,b)=>a.month.localeCompare(b.month));S.me.handicap=v;render(true)}})}
-const ptabSeg=()=>`<div class="seg" style="margin-bottom:14px">${[['badges',L==='de'?'Abzeichen':'Badges'],['clubs',L==='de'?'Schläger':'Clubs']].map(([k,l])=>`<button data-ptab="${k}" aria-pressed="${(S.ptab==='clubs'?'clubs':'badges')===k}">${l}</button>`).join('')}</div>`;
+const ptabSeg=()=>`<div class="seg" style="margin-bottom:14px">${[['badges',L==='de'?'Abzeichen':'Badges'],['clubs',L==='de'?'Schläger':'Clubs'],['stats',L==='de'?'Statistik':'Stats']].map(([k,l])=>`<button data-ptab="${k}" aria-pressed="${(S.ptab==='clubs'||S.ptab==='stats'?S.ptab:'badges')===k}">${l}</button>`).join('')}</div>`;
 function mountClubs(){const sp=$('#speedBox');if(sp)speedBox(sp,{rows:D.speed||[],...speedIO(S.me.id),done:r=>{D.speed=r.map(x=>({...x}))}});const el=$('#clubBox');if(el)clubBox(el,{rows:D.clubs||[],...clubIO(S.me.id),done:b=>{D.clubs=b.map(r=>({...r}))}})}
 function pendingCard(){const P=D.pending||[];if(!P.length)return'';const de=L==='de';
   return`<div class="card lapsed"><div class="row between"><b>👋 ${de?'Neue Anmeldungen':'New sign-ups'}</b><span class="pill">${P.length}</span></div><p class="sm mute" style="margin:4px 0 6px">${de?'Diese Personen haben sich registriert. Erst nach deiner Freigabe können sie buchen und die App nutzen.':'These people signed up. They can book and use the app once you approve them.'}</p>
@@ -728,6 +739,45 @@ EYE_C='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function addEyes(root){root.querySelectorAll('input[type=password]').forEach(i=>{const w=document.createElement('span');w.className='pw';i.before(w);w.append(i);
   const b=document.createElement('button');b.type='button';b.className='eye';const set=on=>{i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?(L==='de'?'Passwort verbergen':'Hide password'):(L==='de'?'Passwort anzeigen':'Show password'));b.innerHTML=on?EYE_C:EYE_O};
   set(false);b.onclick=e=>{e.preventDefault();set(i.type==='password');i.focus({preventScroll:true})};w.append(b)})}
+const SX={de:{t:'Statistik',fw:'Fairways getroffen',gir:'Greens in Regulation',putts:'Putts pro Runde',ud:'Up & Down',udS:'Chip/Pitch + 1 Putt',ss:'Sand Saves',ssS:'aus dem Bunker + 1 Putt',of:(a,b)=>`Ø ${a} von ${b}`,from:n=>`Ø aus den letzten ${n} ${n===1?'Runde':'Runden'}`,none:'Noch keine Runde eingetragen. Trag nach deiner nächsten Runde die Zahlen ein, dann siehst du hier deine Statistik.',add:'Runde eintragen',last:'Letzte Runden',date:'Datum',score:'Score (optional)',fwIn:'Fairways getroffen (von 14)',girIn:'Greens in Regulation (von 18)',puttsIn:'Putts gesamt',udH:'Up & Down (Chip oder Pitch)',udT:'Versuche',udM:'davon geschafft',ssH:'Aus dem Bunker',ssT:'Versuche',ssM:'davon geschafft',hint:'Ein Versuch zählt, wenn du das Grün verfehlst und aus der Nähe chippst, pitchst oder aus dem Bunker spielst. Geschafft = danach mit einem Putt eingelocht.',save:'Runde speichern',saved:'Runde gespeichert',bad:'Bitte prüfe die Zahlen: „geschafft" kann nicht größer als „Versuche" sein.',noDb:'Gespeichert, aber Up & Down und Bunker werden erst nach dem Datenbank-Update mitgespeichert.',fwS:'FW',girS:'GIR',pS:'Putts',udX:'U&D',ssX:'Sand'},
+ en:{t:'Stats',fw:'Fairways hit',gir:'Greens in regulation',putts:'Putts per round',ud:'Up & down',udS:'chip/pitch + 1 putt',ss:'Sand saves',ssS:'from the bunker + 1 putt',of:(a,b)=>`avg ${a} of ${b}`,from:n=>`avg of your last ${n} ${n===1?'round':'rounds'}`,none:'No rounds yet. After your next round, enter your numbers and your stats show up here.',add:'Add a round',last:'Recent rounds',date:'Date',score:'Score (optional)',fwIn:'Fairways hit (of 14)',girIn:'Greens in regulation (of 18)',puttsIn:'Total putts',udH:'Up & down (chip or pitch)',udT:'Chances',udM:'made',ssH:'From the bunker',ssT:'Chances',ssM:'made',hint:'A chance counts when you miss the green and chip, pitch or play out of a bunker near it. Made = holed with one putt after that.',save:'Save round',saved:'Round saved',bad:'Please check the numbers: “made” can’t be more than “chances”.',noDb:'Saved, but up & down and bunker numbers are only stored after the database update.',fwS:'FW',girS:'GIR',pS:'Putts',udX:'U&D',ssX:'Sand'}};
+const sx=k=>SX[L==='de'?'de':'en'][k];
+const ROUNDS=()=>D.rd||[];
+const SAVE_ROUND=async row=>{let {error}=await sb.from('rounds').insert({client_id:S.me.id,...row});
+  if(error&&/updown|sand|column/i.test(error.message||'')){const {updown_tries,updown_made,sand_tries,sand_made,...rest}=row;({error}=await sb.from('rounds').insert({client_id:S.me.id,...rest}));if(!error)setTimeout(()=>toast(sx('noDb')),1800)}
+  if(error)throw error;await loadClient();render(true)};
+function statsHtml(rounds){const r=(rounds||[]).slice().sort((a,b)=>String(a.played_on).localeCompare(String(b.played_on))).slice(-10);const n=r.length;
+  const avg=k=>{const v=r.filter(x=>x[k]!=null);return v.length?v.reduce((a,x)=>a+Number(x[k]),0)/v.length:null};
+  const rate=(m,t)=>{let M=0,T=0;r.forEach(x=>{if(x[t]){T+=Number(x[t]);M+=Number(x[m]||0)}});return T?Math.round(M/T*100):null};
+  const f1=v=>v==null?'–':(Math.round(v*10)/10).toLocaleString(loc());
+  const fw=avg('fairways'),gr=avg('greens'),pu=avg('putts'),ud=rate('updown_made','updown_tries'),ss=rate('sand_made','sand_tries');
+  const tile=(lab,big,sub,pct,wide)=>`<div class="st${wide?' wide':''}"><span class="sm mute">${lab}</span><b>${big}</b><small>${sub}</small>${pct!=null?`<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div>`:''}</div>`;
+  const pc=v=>v==null?'–':v+' %';
+  const head=`<button class="btn" id="addRound" style="margin-bottom:14px">＋ ${sx('add')}</button>`;
+  if(!n)return head+`<div class="empty">${sx('none')}</div>`;
+  const ds=d=>new Date(d+'T12:00').toLocaleDateString(loc(),{day:'numeric',month:'short'});
+  const ratio=(m,t)=>t?`${m||0}/${t}`:'–';
+  return head+`<p class="sm mute" style="margin:0 0 8px">${sx('from')(n)}</p><div class="sgrid">
+   ${tile(sx('fw'),fw==null?'–':Math.round(fw/14*100)+' %',fw==null?'':sx('of')(f1(fw),14),fw==null?null:fw/14*100)}
+   ${tile(sx('gir'),gr==null?'–':Math.round(gr/18*100)+' %',gr==null?'':sx('of')(f1(gr),18),gr==null?null:gr/18*100)}
+   ${tile(sx('ud'),pc(ud),sx('udS'),ud)}
+   ${tile(sx('ss'),pc(ss),sx('ssS'),ss)}
+   ${tile('Putts',f1(pu),L==='de'?'pro Runde':'per round',null,true)}</div>
+   <h3>${sx('last')}</h3><div class="card" style="padding:8px 12px"><table class="rtab"><tr><th>${sx('date')}</th><th>${sx('fwS')}</th><th>${sx('girS')}</th><th>${sx('pS')}</th><th>${sx('udX')}</th><th>${sx('ssX')}</th></tr>
+   ${r.slice().reverse().slice(0,5).map(x=>`<tr><td>${ds(x.played_on)}</td><td>${x.fairways??'–'}</td><td>${x.greens??'–'}</td><td>${x.putts??'–'}</td><td>${ratio(x.updown_made,x.updown_tries)}</td><td>${ratio(x.sand_made,x.sand_tries)}</td></tr>`).join('')}</table></div>`}
+function roundSheet(onSave){const today=new Date();const iso=new Date(today.getTime()-today.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const num=(id,lab,max)=>`<label class="field">${lab}<input id="${id}" type="number" inputmode="numeric" min="0" ${max?`max="${max}"`:''} step="1"></label>`;
+  const s=sheet(`<h2>${sx('add')}</h2><form class="rform" id="rForm" novalidate><div class="two"><label class="field">${sx('date')}<input id="rqDate" type="date" value="${iso}" max="${iso}"></label>${num('rqScore',sx('score'),200)}</div>
+  ${num('rqFw',sx('fwIn'),14)}${num('rqGir',sx('girIn'),18)}${num('rqPutts',sx('puttsIn'),99)}
+  <h4>${sx('udH')}</h4><div class="two">${num('rqUdT',sx('udT'),18)}${num('rqUdM',sx('udM'),18)}</div>
+  <h4>${sx('ssH')}</h4><div class="two">${num('rqSsT',sx('ssT'),18)}${num('rqSsM',sx('ssM'),18)}</div>
+  <p class="sm mute" style="margin:4px 0 10px">${sx('hint')}</p><p class="err" id="rqErr"></p>
+  <button class="btn" id="rqBtn">${sx('save')}</button><button type="button" class="btn ghost" data-close style="margin-top:8px">${t('close')}</button></form>`);
+  s.querySelector('#rForm').onsubmit=async e=>{e.preventDefault();const g=id=>{const v=s.querySelector(id).value;if(v==='')return null;const x=Math.max(0,Math.round(Number(v)));return isNaN(x)?null:x};
+    const row={played_on:s.querySelector('#rqDate').value||iso,score:g('#rqScore'),fairways:g('#rqFw'),greens:g('#rqGir'),putts:g('#rqPutts'),updown_tries:g('#rqUdT'),updown_made:g('#rqUdM'),sand_tries:g('#rqSsT'),sand_made:g('#rqSsM')};
+    if(row.fairways!=null)row.fairways=Math.min(14,row.fairways);if(row.greens!=null)row.greens=Math.min(18,row.greens);
+    if((row.updown_made||0)>(row.updown_tries||0)||(row.sand_made||0)>(row.sand_tries||0)){s.querySelector('#rqErr').textContent=sx('bad');return}
+    const b=s.querySelector('#rqBtn');b.disabled=true;try{await onSave(row);s.remove();toast(sx('saved'))}catch(err){b.disabled=false;s.querySelector('#rqErr').textContent=String(err.message||err)}}}
 function progDrills(items,noLink){const de=L==='de';if(!items.length)return'';const done=items.filter(x=>x.done).length,pct=Math.round(done/items.length*100);
   const areas={};items.forEach(x=>{const a=areas[x.area]||(areas[x.area]={n:0,d:0});a.n++;if(x.done)a.d++});
   return `<div class="card pdr"><div class="row between"><div><span class="sm mute">${noLink?(de?'Dein Fortschritt':'Your progress'):(de?'Übungen':'Drills')}</span><div style="font:700 34px Sora;line-height:1.1">${done}<span style="font-size:20px;color:var(--mute)"> / ${items.length}</span></div></div><span class="pill">${pct} %</span></div>
@@ -978,6 +1028,7 @@ progress(){
   const kw=d=>{const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-day);const y=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil(((x-y)/864e5+1)/7)};
   const maxH=Math.max(4,...weeks.map(w=>w.h));
   const hc=S.me.handicap,goal=S.me.goal_handicap;
+  if(S.ptab==='stats'){view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}${statsHtml(ROUNDS())}`;$('#addRound').onclick=()=>roundSheet(SAVE_ROUND);return}
   if(S.ptab!=='clubs')return badgePage();
   if(S.ptab==='clubs'){view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}<h3 style="margin-top:4px">${ct('clubsT')}</h3><div id="clubBox"></div>`;mountClubs();return}
   view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}${progDrills((D.ad||[]).map(a=>({area:CATS[a.drills.category]?.[L]||'',done:!!a.done_at})))||`<div class="empty">${t('noDrills')}</div>`}`;return;
