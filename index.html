@@ -77,6 +77,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dstrip button i{position:absolute;top:-19px;left:2px;font-style:normal;font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
 .dstrip button[aria-pressed=true]{background:var(--ink);color:var(--app);border-color:var(--ink)}
 .dstrip button:disabled{opacity:.35}
+.donebox{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--surf)}
+.donebox summary{padding:14px 16px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.donebox summary::-webkit-details-marker{display:none}
+.donebox summary::after{content:'›';font-size:20px;color:var(--mute);transition:transform .2s}
+.donebox[open] summary::after{transform:rotate(90deg)}
+.donerow{display:flex;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid var(--line)}
+.donerow .chk{flex:none}
+.donerow b{font-weight:600;font-size:14px;flex:1;min-width:0}
+.alldone{text-align:center;padding:18px;color:var(--mute)}
 .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .slots button{border:1px solid var(--line);background:var(--app);border-radius:12px;padding:10px 0;font-weight:600;font-variant-numeric:tabular-nums}
 .slots button[aria-pressed=true]{border-color:var(--green);background:var(--soft);color:var(--green)}
@@ -711,6 +720,8 @@ EYE_C='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function addEyes(root){root.querySelectorAll('input[type=password]').forEach(i=>{const w=document.createElement('span');w.className='pw';i.before(w);w.append(i);
   const b=document.createElement('button');b.type='button';b.className='eye';const set=on=>{i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?(L==='de'?'Passwort verbergen':'Hide password'):(L==='de'?'Passwort anzeigen':'Show password'));b.innerHTML=on?EYE_C:EYE_O};
   set(false);b.onclick=e=>{e.preventDefault();set(i.type==='password');i.focus({preventScroll:true})};w.append(b)})}
+function doneBox(items){if(!items.length)return'';const de=L==='de';
+  return `<details class="donebox"><summary>✓ ${de?'Erledigt':'Done'} (${items.length})</summary>${items.map(x=>`<div class="donerow"><button class="chk" data-drill="${x.id}" aria-pressed="true" aria-label="${de?'Wieder offen':'Mark as open'}">${tick}</button><b>${esc(x.name)}</b>${x.when?`<span class="sm mute">${x.when}</span>`:''}</div>`).join('')}<p class="sm mute" style="margin:0;padding:8px 16px 12px">${de?'Haken antippen, um eine Übung wieder zu öffnen.':'Tap the tick to reopen a drill.'}</p></details>`}
 function dayPicker(days,sel,isOpen){const de=L==='de',d=days[sel],td=new Date();td.setHours(0,0,0,0);const n=Math.round((d-td)/864e5);
   const rel=n<0?'':n===0?(de?'Heute':'Today'):n===1?(de?'Morgen':'Tomorrow'):(de?`in ${n} Tagen`:`in ${n} days`);
   const nav=dir=>{for(let k=sel+dir;k>=0&&k<days.length;k+=dir)if(isOpen(days[k]))return k;return -1};const pv=nav(-1),nx=nav(1);
@@ -935,7 +946,7 @@ plan(){
   const ad=D.ad||[];const done=ad.filter(a=>a.done_at).length;const pct=ad.length?Math.round(done/ad.length*100):0;
   view.innerHTML=`<h2>${t('plan')}</h2>
   ${ad.length?`<div class="card"><div class="bar"><i style="width:${pct}%"></i></div><div class="sm mute" style="margin-top:6px">${t('doneOf')(done,ad.length)}</div></div>
-  <h3>${t('drills')}</h3><div class="list">${ad.map(a=>`<div class="drill ${a.done_at?'done':''}"><button class="chk" data-drill="${a.id}" aria-pressed="${!!a.done_at}" aria-label="${t('markDone')}">${tick}</button><div style="flex:1"><div class="row between" style="align-items:flex-start"><b>${esc(f(a.drills,'name'))}</b><span class="pill">${esc(CATS[a.drills.category]?.[L]||'')}</span></div><div class="sm mute">${esc(f(a.drills,'reps'))}</div><details><summary>${t('how')}</summary>${howFmt(f(a.drills,'how'))}${DPIC.pic(a.drills.name_en,a.drills.category)}</details></div></div>`).join('')}</div>`:`<div class="empty">${t('noDrills')}</div>`}`;
+  <h3>${t('drills')}</h3><div class="list">${ad.some(a=>!a.done_at)?'':`<div class="alldone">${L==='de'?'Alle Übungen erledigt. Stark!':'All drills done. Well done!'}</div>`}${ad.filter(a=>!a.done_at).map(a=>`<div class="drill ${a.done_at?'done':''}"><button class="chk" data-drill="${a.id}" aria-pressed="${!!a.done_at}" aria-label="${t('markDone')}">${tick}</button><div style="flex:1"><div class="row between" style="align-items:flex-start"><b>${esc(f(a.drills,'name'))}</b><span class="pill">${esc(CATS[a.drills.category]?.[L]||'')}</span></div><div class="sm mute">${esc(f(a.drills,'reps'))}</div><details><summary>${t('how')}</summary>${howFmt(f(a.drills,'how'))}${DPIC.pic(a.drills.name_en,a.drills.category)}</details></div></div>`).join('')}</div>${doneBox(ad.filter(a=>a.done_at).map(a=>({id:a.id,name:f(a.drills,'name'),when:new Date(a.done_at).toLocaleDateString(loc(),{day:'numeric',month:'short'})})))}`:`<div class="empty">${t('noDrills')}</div>`}`;
 },
 progress(){
   const rd=D.rd||[];const last=rd.slice(-10);const n=last.length;const avg=k=>{const v=last.filter(r=>r[k]!=null);return v.length?v.reduce((a,r)=>a+r[k],0)/v.length:null};
