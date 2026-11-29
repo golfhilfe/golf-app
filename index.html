@@ -877,8 +877,6 @@ home(){
   ${ad.length?`<div class="card"><div class="row between"><b>${t('doneOf')(done,ad.length)}</b><span class="pill">${pct} %</span></div><div class="bar" style="margin:10px 0 12px"><i style="width:${pct}%"></i></div>
    ${ad.filter(a=>!a.done_at).slice(0,3).map(a=>`<div class="row sm" style="margin-top:6px"><span class="mute">○</span>${esc(f(a.drills,'name'))}</div>`).join('')}
    <button class="btn ghost" style="margin-top:12px" data-go="plan">${t('openPlan')}</button></div>`:`<div class="empty">${t('noDrills')}</div>`}
-  <div class="stats"><div class="stat"><span class="sm mute">${t('hcp')}</span><b>${num(S.me.handicap)}</b>${S.me.goal_handicap!=null?`<span class="mute sm">${t('goal')} ${num(S.me.goal_handicap)}</span>`:''}</div>
-   <div class="stat"><span class="sm mute">${t('practiceWeek')}</span><b>${hrs(practiceThisWeek())} ${t('h')}</b><span class="mute sm">${t('goal4')}</span></div></div>
   ${camp?`<h3>${t('comingUp')}</h3><div class="card row between" data-go="trips" style="cursor:pointer"><div><b>${esc(f(camp,'name'))}</b><div class="sm mute">${esc(f(camp,'dates'))} · ${t('placesLeft')(Math.max(0,camp.capacity-(D.cc[camp.id]||0)))}</div></div><span class="pill">${t('tabs')[4]}</span></div>`:''}`;
   const an=$('#allNotes');if(an)an.onclick=()=>sheet(`<h2>${t('notesT')}</h2>${D.notes.map(noteCard).join('')}<button class="btn ghost" data-close>${t('close')}</button>`);
   markNotesRead();
