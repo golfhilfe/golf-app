@@ -980,12 +980,8 @@ progress(){
   const hc=S.me.handicap,goal=S.me.goal_handicap;
   if(S.ptab==='badges')return badgePage();
   if(S.ptab==='clubs'){view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}<h3 style="margin-top:4px">${ct('clubsT')}</h3><div id="clubBox"></div>`;mountClubs();return}
-  view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}
-  ${progDrills((D.ad||[]).map(a=>({area:CATS[a.drills.category]?.[L]||'',done:!!a.done_at})))}
-  <div class="card"><div class="row between"><div><span class="sm mute">${t('hcpIdx')}</span><div style="font:700 34px Sora;line-height:1.1">${num(hc)}</div></div>${goal!=null?`<div style="text-align:right"><span class="pill">${t('goal')} ${num(goal)}</span>${hc!=null?`<div class="sm mute" style="margin-top:4px">${L==='de'?t('toGo')+' '+num(Math.max(0,hc-goal)):num(Math.max(0,hc-goal))+' '+t('toGo')}</div>`:''}</div>`:''}</div>
-  <div class="fig" id="hcpFig"></div><div id="hcpEntry"></div></div>
-  <h3>${st('spT')}</h3><div id="speedBox"></div>
-`;
+  view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}${progDrills((D.ad||[]).map(a=>({area:CATS[a.drills.category]?.[L]||'',done:!!a.done_at})))||`<div class="empty">${t('noDrills')}</div>`}`;return;
+
   mountClubs();mountHcp();
   const pts=(D.hl||[]).map(r=>[r.month,Number(r.handicap)]);
   const box=$('#hcpFig');
