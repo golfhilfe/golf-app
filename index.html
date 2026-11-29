@@ -63,6 +63,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 .days button b{font-size:16px;font-family:Sora}
 .days button[aria-pressed=true]{background:var(--gold);color:var(--on);border-color:var(--gold)}
 .days button:disabled{opacity:.35}
+.dhead{display:flex;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:12px 8px;margin:12px 0 10px}
+.dhead>div{flex:1;text-align:center;min-width:0}
+.dhead .dwd{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.dhead .ddate{font:700 28px/1.15 Sora,Inter,sans-serif;margin:2px 0}
+.dhead .drel{font-size:13px;color:var(--mute)}
+.dhead button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--app);color:var(--ink);font-size:22px;line-height:1;display:grid;place-items:center;flex:none;padding:0}
+.dhead button:disabled{opacity:.3}
+.dstrip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:20px 2px 4px;margin:0 -2px 14px;scrollbar-width:none}
+.dstrip::-webkit-scrollbar{display:none}
+.dstrip button{position:relative;flex:0 0 52px;scroll-snap-align:start;border:1px solid var(--line);background:var(--app);border-radius:14px;padding:8px 0;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--ink)}
+.dstrip button b{font:700 20px/1.2 Sora,Inter,sans-serif}
+.dstrip button i{position:absolute;top:-19px;left:2px;font-style:normal;font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
+.dstrip button[aria-pressed=true]{background:var(--ink);color:var(--app);border-color:var(--ink)}
+.dstrip button:disabled{opacity:.35}
 .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
 .slots button{border:1px solid var(--line);background:var(--app);border-radius:12px;padding:10px 0;font-weight:600;font-variant-numeric:tabular-nums}
 .slots button[aria-pressed=true]{border-color:var(--green);background:var(--soft);color:var(--green)}
@@ -697,6 +711,13 @@ EYE_C='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function addEyes(root){root.querySelectorAll('input[type=password]').forEach(i=>{const w=document.createElement('span');w.className='pw';i.before(w);w.append(i);
   const b=document.createElement('button');b.type='button';b.className='eye';const set=on=>{i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?(L==='de'?'Passwort verbergen':'Hide password'):(L==='de'?'Passwort anzeigen':'Show password'));b.innerHTML=on?EYE_C:EYE_O};
   set(false);b.onclick=e=>{e.preventDefault();set(i.type==='password');i.focus({preventScroll:true})};w.append(b)})}
+function dayPicker(days,sel,isOpen){const de=L==='de',d=days[sel],td=new Date();td.setHours(0,0,0,0);const n=Math.round((d-td)/864e5);
+  const rel=n<0?'':n===0?(de?'Heute':'Today'):n===1?(de?'Morgen':'Tomorrow'):(de?`in ${n} Tagen`:`in ${n} days`);
+  const nav=dir=>{for(let k=sel+dir;k>=0&&k<days.length;k+=dir)if(isOpen(days[k]))return k;return -1};const pv=nav(-1),nx=nav(1);
+  const mon=x=>x.toLocaleDateString(loc(),{month:'short'}).replace('.','');setTimeout(scrollDays);
+  return `<div class="dhead"><button ${pv<0?'disabled':`data-day="${pv}"`} aria-label="${de?'Vorheriger Tag':'Previous day'}">‹</button><div><div class="dwd">${d.toLocaleDateString(loc(),{weekday:'long'})}</div><div class="ddate">${d.toLocaleDateString(loc(),{day:'numeric',month:'long'})}</div><div class="drel">${[rel,isOpen(d)?'':(de?'keine Stunden':'no lessons')].filter(Boolean).join(' · ')||'&nbsp;'}</div></div><button ${nx<0?'disabled':`data-day="${nx}"`} aria-label="${de?'Nächster Tag':'Next day'}">›</button></div>
+  <div class="dstrip" id="dstrip">${days.map((x,k)=>`<button data-day="${k}" aria-pressed="${sel===k}" ${isOpen(x)?'':'disabled'} aria-label="${x.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'})}">${k===0||x.getDate()===1?`<i>${mon(x)}</i>`:''}<span>${wd(x)}</span><b>${x.getDate()}</b></button>`).join('')}</div>`}
+function scrollDays(){const s=$('#dstrip'),b=s&&s.querySelector('[aria-pressed=true]');if(b)s.scrollLeft=Math.max(0,b.offsetLeft-s.clientWidth/2+b.offsetWidth/2-s.offsetLeft)}
 function renderAuth(msg=''){
   view.hidden=true;$('#tabs').hidden=true;$('#avBtn').hidden=true;auth.hidden=false;
   const su=S.authMode==='signup';
@@ -902,8 +923,7 @@ book(){
   const slots=openH.filter(allOpen).map(s=>{const st=atTime(day,s);const a=st.getTime(),b=a+lt.minutes*6e4;return{s,iso:st.toISOString(),taken:overWk||a<Date.now()+2*36e5||taken.some(([x,y])=>a<y&&x<b)}});
   view.innerHTML=`<h2>${t('book')}</h2>${seg}
   <div class="opt">${D.lt.map(x=>`<button data-lt="${x.id}" aria-pressed="${x.id===lt.id}"><b>${x.minutes>=120?esc(f(x,'name')):x.minutes+(L==='de'?' Min.':' min')}</b><span>${esc(f(x,'note'))} · ${money(x.price_cents)}</span></button>`).join('')}</div>
-  <div class="days" style="grid-template-columns:repeat(${days.length},minmax(44px,1fr));overflow-x:auto">${days.map((d,k)=>`<button data-day="${k}" aria-pressed="${S.day===k}" ${openFor(d).length?'':'disabled'}><span>${wd(d)}</span><b>${d.getDate()}</b></button>`).join('')}</div>
-  <div class="row between sm" style="margin-bottom:8px"><b style="white-space:nowrap">${dlabel(day)}</b></div>
+  ${dayPicker(days,S.day,x=>!!openFor(x).length)}
   ${!off&&overWk?`<div class="card lapsed sm" style="margin:0 0 10px">${L==='de'?`In dieser Woche hast du schon ${hrs(wkUsed/60)} Std. gebucht. Pro Woche sind maximal 3 Stunden möglich.`:`You already have ${hrs(wkUsed/60)} h booked this week. The maximum is 3 hours per week.`}</div>`:''}
   ${off?`<p class="mute">${t('off')}</p>`:`<div class="slots">${slots.map(s=>`<button data-slot="${s.iso}" aria-pressed="${S.slot===s.iso}" ${s.taken?'disabled':''}>${s.s}</button>`).join('')}</div>`}
   <button class="btn" id="bookBtn" ${S.slot?'':'disabled'}>${S.slot?t('bookAt')(tm(new Date(S.slot)),money(lt.price_cents)):t('choose')}</button>
