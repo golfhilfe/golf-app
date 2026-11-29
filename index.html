@@ -399,7 +399,7 @@ const I={
  tee:'<path d="M8 6h8l-3 4v10h-2V10z"/><circle cx="12" cy="4" r="2.4"/>',
  brain:'<path d="M9 5a3 3 0 0 0-5 2.5A3 3 0 0 0 4 13a3 3 0 0 0 5 4.5V5zM15 5a3 3 0 0 1 5 2.5 3 3 0 0 1 0 5.5 3 3 0 0 1-5 4.5V5z"/>',
  bolt2:'<path d="M4 12h3l2-5 4 10 2-5h5"/>'};
-const G={drills:lb('Übungen','Drills'),fleiss:lb('Dranbleiben','Consistency'),area:lb('Spielbereiche','Game areas'),hcp:lb('Handicap','Handicap'),more:lb('Training & Stunden','Lessons & power')};
+const G={drills:lb('Übungen','Drills'),fleiss:lb('Dranbleiben','Consistency'),area:lb('Spielbereiche','Game areas'),more:lb('Training & Stunden','Lessons & power')};
 // st: {done, cat:{p,s,b,i,d,c,f}, streak, hcpStart, hcpNow, lessons, speedGain}
 const defs=()=>[
  ['d1','drills','check',lb('Erster Schritt','First step'),lb('Deine erste Übung erledigt.','Finish your first drill.'),s=>s.done,1],
@@ -417,13 +417,6 @@ const defs=()=>[
  ['head','area','brain',lb('Kopfsache','Mind game'),lb('10 Übungen für Platz und Kopf erledigt.','Finish 10 course and mental drills.'),s=>s.cat.c||0,10,'c'],
  ['fit','area','bolt2',lb('Fit fürs Golf','Golf fit'),lb('10 Übungen für Tempo und Fitness erledigt.','Finish 10 tempo and fitness drills.'),s=>s.cat.f||0,10,'f'],
  ['all','area','star',lb('Allrounder','All-rounder'),lb('Mindestens eine Übung in allen 7 Bereichen.','At least one drill in all 7 areas.'),s=>['p','s','b','i','d','c','f'].filter(k=>(s.cat[k]||0)>0).length,7,'*'],
- ['h1','hcp','down',lb('Es geht runter','On the way down'),lb('Handicap 1 Schlag besser als beim Start.','Handicap 1 shot better than at the start.'),s=>hd(s),1],
- ['h3','hcp','down',lb('3 Schläge besser','3 shots better'),lb('Handicap 3 Schläge besser als beim Start.','Handicap 3 shots better than at the start.'),s=>hd(s),3],
- ['h5','hcp','down',lb('5 Schläge besser','5 shots better'),lb('Handicap 5 Schläge besser als beim Start.','Handicap 5 shots better than at the start.'),s=>hd(s),5],
- ['u36','hcp','cup',lb('Unter 36','Under 36'),lb('Handicap unter 36.','Handicap under 36.'),s=>under(s,36),1],
- ['u28','hcp','cup',lb('Unter 28','Under 28'),lb('Handicap unter 28.','Handicap under 28.'),s=>under(s,28),1],
- ['u20','hcp','cup',lb('Unter 20','Under 20'),lb('Handicap unter 20.','Handicap under 20.'),s=>under(s,20),1],
- ['u10','hcp','cup',lb('Einstellig','Single figures'),lb('Handicap unter 10.','Handicap under 10.'),s=>under(s,10),1],
  ['l10','more','cal',lb('10 Stunden','10 lessons'),lb('10 Stunden mit Martin.','10 lessons with Martin.'),s=>s.lessons,10],
  ['l25','more','cal',lb('25 Stunden','25 lessons'),lb('25 Stunden mit Martin.','25 lessons with Martin.'),s=>s.lessons,25],
  ['sp5','more','bolt',lb('Mehr Speed','More speed'),lb('Schlägerkopfgeschwindigkeit 5 km/h höher als bei der ersten Messung.','Club head speed 5 km/h faster than your first measurement.'),s=>Math.floor(s.speedGain||0),5]];
