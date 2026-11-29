@@ -219,6 +219,9 @@ input,select,textarea,input[type=number]{font-size:16px!important}
  .opt span{font-size:11.5px}
  h2{font-size:24px}
 }
+.pw{position:relative;display:block}.pw input{padding-right:48px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;background:none;border:0;color:var(--mute,#777);cursor:pointer;padding:0;margin-top:3px}
+.eye svg{width:22px;height:22px}.eye[aria-pressed="true"]{color:var(--ink)}
 .linkbtn{display:block;margin:14px auto 0;background:none;border:0;color:var(--ink);text-decoration:underline;font:500 15px Inter,system-ui,sans-serif;cursor:pointer;padding:6px}
 </style>
 </head><body>
@@ -688,6 +691,11 @@ const fail=e=>{console.error(e);toast(t('genericErr'))};
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
 
 /* ---------- auth ---------- */
+const EYE_O='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+EYE_C='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
+function addEyes(root){root.querySelectorAll('input[type=password]').forEach(i=>{const w=document.createElement('span');w.className='pw';i.before(w);w.append(i);
+  const b=document.createElement('button');b.type='button';b.className='eye';const set=on=>{i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?(L==='de'?'Passwort verbergen':'Hide password'):(L==='de'?'Passwort anzeigen':'Show password'));b.innerHTML=on?EYE_C:EYE_O};
+  set(false);b.onclick=e=>{e.preventDefault();set(i.type==='password');i.focus({preventScroll:true})};w.append(b)})}
 function renderAuth(msg=''){
   view.hidden=true;$('#tabs').hidden=true;$('#avBtn').hidden=true;auth.hidden=false;
   const su=S.authMode==='signup';
@@ -705,7 +713,7 @@ function renderAuth(msg=''){
    <button class="btn" id="authBtn">${su?t('signup'):t('login')}</button>
    ${su?'':`<button type="button" class="linkbtn" id="forgotBtn">${L==='de'?'Passwort vergessen?':'Forgot your password?'}</button>`}
   </form>`;
-  const fb=$('#forgotBtn');if(fb)fb.onclick=()=>renderForgot($('#fEmail').value.trim());
+  addEyes(auth);const fb=$('#forgotBtn');if(fb)fb.onclick=()=>renderForgot($('#fEmail').value.trim());
 }
 const APP_URL=()=>location.origin+location.pathname;
 function renderForgot(email='',msg=''){const de=L==='de';
@@ -723,7 +731,7 @@ function renderNewPass(msg=''){const de=L==='de';
   auth.innerHTML=`<h2>${de?'Neues Passwort':'New password'}</h2><p class="mute" style="margin:0 0 16px">${de?'Wähle ein neues Passwort mit mindestens 8 Zeichen.':'Choose a new password with at least 8 characters.'}</p>${msg}
   <form id="npForm" novalidate><label class="field">${de?'Neues Passwort':'New password'}<input id="np1" type="password" autocomplete="new-password" minlength="8" required></label>
   <label class="field">${de?'Passwort wiederholen':'Repeat password'}<input id="np2" type="password" autocomplete="new-password" minlength="8" required></label><p class="err" id="npErr"></p>
-  <button class="btn" id="npBtn">${de?'Passwort speichern':'Save password'}</button></form>`;
+  <button class="btn" id="npBtn">${de?'Passwort speichern':'Save password'}</button></form>`;addEyes(auth);
   $('#npForm').onsubmit=async e=>{e.preventDefault();const a=$('#np1').value,b2=$('#np2').value,er=$('#npErr');
     if(a.length<8){er.textContent=de?'Mindestens 8 Zeichen, bitte.':'At least 8 characters, please.';return}
     if(a!==b2){er.textContent=de?'Die Passwörter stimmen nicht überein.':'The passwords do not match.';return}

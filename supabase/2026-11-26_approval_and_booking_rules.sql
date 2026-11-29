@@ -85,3 +85,29 @@ revoke execute on function public.is_approved() from anon;
 revoke execute on function public.set_client_blocked(uuid, boolean) from anon;
 revoke execute on function public.guard_profile() from anon, authenticated;
 revoke execute on function public.check_booking_rules() from anon, authenticated;
+
+-- 3) Telegram alert when a student leaves a group training or cancels a camp/trip place
+--    (lesson cancellations already alert via notify_booking).
+create or replace function public.queue_cancel_notification() returns trigger
+language plpgsql security definer set search_path to '' as $$
+declare k text; r jsonb; nid bigint;
+begin
+  if auth.uid() is not null and public.is_coach() then return old; end if;
+  if tg_table_name = 'group_signups' then
+    k := 'group_cancel'; r := jsonb_build_object('session_id', old.session_id, 'client_id', old.client_id, 'waitlist', old.waitlist);
+  elsif tg_table_name = 'camp_registrations' then
+    k := 'camp_cancel'; r := jsonb_build_object('camp_id', old.camp_id, 'client_id', old.client_id);
+  else return old; end if;
+  insert into public.notifications(kind, ref) values (k, r) returning id into nid;
+  perform net.http_post(
+    url := 'https://yntbwoewpvderhsnqcuv.supabase.co/functions/v1/notify',
+    body := jsonb_build_object('id', nid),
+    headers := '{"Content-Type":"application/json"}'::jsonb,
+    timeout_milliseconds := 30000);
+  return old;
+end $$;
+drop trigger if exists notify_group_cancel on public.group_signups;
+create trigger notify_group_cancel after delete on public.group_signups for each row execute function public.queue_cancel_notification();
+drop trigger if exists notify_camp_cancel on public.camp_registrations;
+create trigger notify_camp_cancel after delete on public.camp_registrations for each row execute function public.queue_cancel_notification();
+revoke execute on function public.queue_cancel_notification() from anon, authenticated;
