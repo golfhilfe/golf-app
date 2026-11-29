@@ -651,6 +651,7 @@ const hcpThisMonth=()=>(D.hl||[]).find(r=>r.month===monthKey(new Date()));
 function mountHcp(){const el=$('#hcpEntry');if(!el)return;const cur=hcpThisMonth();
   hcpEntry(el,{month:new Date(),has:!!cur,val:cur?Number(cur.handicap):null,save:async v=>{const row={client_id:S.me.id,month:monthKey(new Date()),handicap:v};await q(sb.from('handicap_logs').upsert(row));
     D.hl=[...(D.hl||[]).filter(r=>r.month!==row.month),row].sort((a,b)=>a.month.localeCompare(b.month));S.me.handicap=v;render(true)}})}
+const ptabSeg=()=>`<div class="seg" style="margin-bottom:14px">${[['stats',L==='de'?'Fortschritt':'Progress'],['badges',L==='de'?'Abzeichen':'Badges'],['clubs',L==='de'?'Schläger':'Clubs']].map(([k,l])=>`<button data-ptab="${k}" aria-pressed="${(S.ptab||'stats')===k}">${l}</button>`).join('')}</div>`;
 function mountClubs(){const sp=$('#speedBox');if(sp)speedBox(sp,{rows:D.speed||[],...speedIO(S.me.id),done:r=>{D.speed=r.map(x=>({...x}))}});const el=$('#clubBox');if(el)clubBox(el,{rows:D.clubs||[],...clubIO(S.me.id),done:b=>{D.clubs=b.map(r=>({...r}))}})}
 function pendingCard(){const P=D.pending||[];if(!P.length)return'';const de=L==='de';
   return`<div class="card lapsed"><div class="row between"><b>👋 ${de?'Neue Anmeldungen':'New sign-ups'}</b><span class="pill">${P.length}</span></div><p class="sm mute" style="margin:4px 0 6px">${de?'Diese Personen haben sich registriert. Erst nach deiner Freigabe können sie buchen und die App nutzen.':'These people signed up. They can book and use the app once you approve them.'}</p>
@@ -798,7 +799,7 @@ async function loadClient(){
 function badgePage(){BST=myStats();const ad=D.ad||[];const have=new Set(ad.map(a=>a.drill_id));
   const src=c=>({open:ad.filter(a=>!a.done_at&&a.drills?.category===c).map(a=>({key:'',name:esc(f(a.drills,'name')),reps:esc(f(a.drills,'reps'))})),
     lib:(D.lib||[]).filter(d=>d.category===c&&!have.has(d.id)).map(d=>({key:d.id,name:esc(f(d,'name')),reps:esc(f(d,'reps'))}))});
-  view.innerHTML=`<h2>${t('progress')}</h2><div class="seg" style="margin-bottom:14px">${[['stats',L==='de'?'Fortschritt':'Progress'],['badges',L==='de'?'Abzeichen':'Badges']].map(([k,l])=>`<button data-ptab="${k}" aria-pressed="${(S.ptab||'stats')===k}">${l}</button>`).join('')}</div><div class="card">${BADGES.grid(BST)}</div>
+  view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}<div class="card">${BADGES.grid(BST)}</div>
   <h3>${L==='de'?'So holst du dir mehr Abzeichen':'How to earn more badges'}</h3><p class="sm mute" style="margin:-4px 0 8px">${L==='de'?'Übungen aus deinem Plan und neue Übungen, die du selbst hinzufügen kannst.':'Drills from your plan and new drills you can add yourself.'}</p><div class="card">${BADGES.more(BST,src)}</div>`}
 function weeklyCard(){const gs=(D.gs||[]).filter(g=>/weekly/i.test(g.title_en||''));const g=gs[0];if(!g)return'';const mine=(D.gsMine||[]).find(x=>x.session_id===g.id);const c=D.gc[g.id]||{joined:0};const left=Math.max(0,g.capacity-c.joined);const d=new Date(g.starts_at);const first=new Date(gs[0].starts_at);
   return `<div class="card wk"><div class="row between" style="align-items:flex-start"><div><b>${L==='de'?'Gruppentraining jeden Montag':'Group training every Monday'}</b><div class="sm mute" style="margin-top:4px">${tm(d)}–${tm(new Date(d.getTime()+g.minutes*6e4))}</div><div class="sm mute">${L==='de'?'Nächster Termin':'Next session'}: ${dlabel(d)} · ${mine?(mine.waitlist?t('onWait'):t('inGroup')):left===0?t('full'):t('left')(left,g.capacity)}</div></div><span class="pill">${money(g.price_cents)}</span></div>
@@ -924,11 +925,12 @@ progress(){
   const maxH=Math.max(4,...weeks.map(w=>w.h));
   const hc=S.me.handicap,goal=S.me.goal_handicap;
   if(S.ptab==='badges')return badgePage();
-  view.innerHTML=`<h2>${t('progress')}</h2><div class="seg" style="margin-bottom:14px">${[['stats',L==='de'?'Fortschritt':'Progress'],['badges',L==='de'?'Abzeichen':'Badges']].map(([k,l])=>`<button data-ptab="${k}" aria-pressed="${(S.ptab||'stats')===k}">${l}</button>`).join('')}</div>
+  if(S.ptab==='clubs'){view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}<h3 style="margin-top:4px">${ct('clubsT')}</h3><div id="clubBox"></div>`;mountClubs();return}
+  view.innerHTML=`<h2>${t('progress')}</h2>${ptabSeg()}
   <div class="card"><div class="row between"><div><span class="sm mute">${t('hcpIdx')}</span><div style="font:700 34px Sora;line-height:1.1">${num(hc)}</div></div>${goal!=null?`<div style="text-align:right"><span class="pill">${t('goal')} ${num(goal)}</span>${hc!=null?`<div class="sm mute" style="margin-top:4px">${L==='de'?t('toGo')+' '+num(Math.max(0,hc-goal)):num(Math.max(0,hc-goal))+' '+t('toGo')}</div>`:''}</div>`:''}</div>
   <div class="fig" id="hcpFig"></div><div id="hcpEntry"></div></div>
   <h3>${st('spT')}</h3><div id="speedBox"></div>
-  <h3>${ct('clubsT')}</h3><div id="clubBox"></div>`;
+`;
   mountClubs();mountHcp();
   const pts=(D.hl||[]).map(r=>[r.month,Number(r.handicap)]);
   const box=$('#hcpFig');
